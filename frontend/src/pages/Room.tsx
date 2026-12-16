@@ -373,7 +373,6 @@ function RoomView({ onLeave }: { onLeave: () => void }) {
           <Stage />
           <Row />
           <ReactionLayer />
-          <FullscreenIdle />
         </section>
 
         <aside className="room-side" aria-label={t.tabChat}>
@@ -501,34 +500,4 @@ function useShortcuts() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [t, canPlayback]);
-}
-
-/** In fullscreen the film fills the screen; the seats and buttons float over it and rest while the pointer is still. */
-function FullscreenIdle() {
-  useEffect(() => {
-    const el = document.getElementById("auditorium");
-    if (!el) return;
-    let timer = 0;
-    const wake = () => {
-      el.dataset.idle = "false";
-      clearTimeout(timer);
-      timer = window.setTimeout(() => {
-        if (document.fullscreenElement === el) el.dataset.idle = "true";
-      }, 2600);
-    };
-    const onFs = () => (document.fullscreenElement === el ? wake() : (el.dataset.idle = "false"));
-    el.addEventListener("pointermove", wake);
-    el.addEventListener("pointerdown", wake);
-    el.addEventListener("keydown", wake);
-    document.addEventListener("fullscreenchange", onFs);
-    return () => {
-      clearTimeout(timer);
-      el.removeEventListener("pointermove", wake);
-      el.removeEventListener("pointerdown", wake);
-      el.removeEventListener("keydown", wake);
-      document.removeEventListener("fullscreenchange", onFs);
-      delete el.dataset.idle;
-    };
-  }, []);
-  return null;
 }

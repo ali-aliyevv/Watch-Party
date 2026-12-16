@@ -351,6 +351,24 @@ export default function Stage() {
   useEffect(() => () => clearTimeout(sleep.current), []);
   const showControls = !!media && (awake || overControls || !intendsToPlay || phase !== "ready");
 
+  /* in fullscreen the seats float along the top edge: anywhere in the hall wakes the controls, and the seats follow them */
+  useEffect(() => {
+    const hall = document.getElementById("auditorium");
+    if (!hall || !fs) return;
+    hall.addEventListener("pointermove", poke);
+    hall.addEventListener("pointerdown", poke);
+    return () => {
+      hall.removeEventListener("pointermove", poke);
+      hall.removeEventListener("pointerdown", poke);
+    };
+  }, [fs, poke]);
+  useEffect(() => {
+    const hall = document.getElementById("auditorium");
+    if (!hall) return;
+    hall.dataset.chrome = showControls || !media ? "on" : "off";
+    return () => void delete hall.dataset.chrome;
+  }, [showControls, media]);
+
   /* one click plays or pauses, two clicks go fullscreen; a tap on a phone shows the controls first */
   const clickTimer = useRef(0);
   const onShieldClick = () => {

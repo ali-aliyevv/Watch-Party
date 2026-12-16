@@ -337,12 +337,25 @@
   .room-stage:fullscreen { --chrome: 0px; padding: 0; }
   .room-stage:fullscreen .stage-wrap { max-width: calc(100dvh * 16 / 9); }
   .room-stage:fullscreen .screen { border-radius: 0; box-shadow: none; }
+  /* fullscreen: the bottom edge belongs to the player alone, so nothing covers the timeline; the people and their
+     buttons gather in a small panel at the top right and come and go together with the player's controls */
   .room-stage:fullscreen > .row {
-    position: absolute !important; inset: auto 0 0 0; z-index: 9; padding: 32px 16px 12px;
-    background: linear-gradient(to top, rgb(0 0 0 / 0.75), transparent);
+    position: absolute; top: 12px; right: 12px; z-index: 9; flex-direction: row; gap: 0; max-width: calc(100% - 24px);
+    padding: 4px 6px; border: 1px solid var(--color-line-2); border-radius: 999px;
+    background: color-mix(in oklab, var(--color-panel) 88%, transparent); box-shadow: var(--shadow-pop);
     transition: opacity 250ms var(--ease-out), transform 250ms var(--ease-out);
   }
-  .room-stage:fullscreen[data-idle="true"] > .row:not(:hover):not(:focus-within) { opacity: 0; transform: translateY(16px); pointer-events: none; }
+  .room-stage:fullscreen[data-chrome="off"] > .row:not(:hover):not(:has(:focus-visible)):not(:has(:popover-open)) {
+    opacity: 0; transform: translateY(-12px); pointer-events: none;
+  }
+  .room-stage:fullscreen .row-seats { gap: 8px; padding: 6px 8px 6px 6px; }
+  .room-stage:fullscreen .row-seat { transform: none !important; }
+  .room-stage:fullscreen .row-seats .seat { --size: 34px !important; }
+  .room-stage:fullscreen .seat-name,
+  .room-stage:fullscreen .row-seat-empty { display: none; }
+  .room-stage:fullscreen .action-bar { flex-wrap: nowrap; gap: 6px; padding: 0 2px 0 10px; border-left: 1px solid var(--color-line-2); }
+  .room-stage:fullscreen .reactions-inline { display: none !important; }
+  .room-stage:fullscreen .reactions-menu { display: block !important; }
   .room-side { display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--color-line); background: var(--color-ground); }
   .room-tabs { display: flex; flex-shrink: 0; padding: 0 8px; border-bottom: 1px solid var(--color-line); }
   .room-panel { position: relative; flex: 1; min-height: 0; }
@@ -375,7 +388,7 @@
   }
 
   /* the row of seats */
-  .row { display: flex; flex-direction: column; align-items: center; gap: 10px; min-width: 0; }
+  .row { position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px; min-width: 0; }
   .row-seats { display: flex; align-items: flex-end; gap: 16px; max-width: 100%; padding: 16px 16px 2px; overflow-x: auto; }
   .row-seat { display: flex; flex-shrink: 0; flex-direction: column; align-items: center; gap: 4px; }
   .seat-btn { position: relative; display: block; padding: 0; border: 0; border-radius: 12px; background: none; }

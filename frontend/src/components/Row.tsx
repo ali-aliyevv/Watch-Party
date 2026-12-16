@@ -58,7 +58,7 @@ export default function Row() {
   };
 
   return (
-    <div className="row relative">
+    <div className="row">
       <ul className="row-seats scroll-thin" aria-label={t.online(people.length)}>
         {people.map((m, i) => {
           const isMe = m.id === me;
@@ -79,7 +79,13 @@ export default function Row() {
                 placement="top"
                 align="center"
                 trigger={(p) => (
-                  <button type="button" {...p} className="seat-btn" aria-label={isMe ? `${m.name} (${t.you})` : m.name}>
+                  <button
+                    type="button"
+                    {...p}
+                    className="seat-btn"
+                    aria-label={isMe ? `${m.name} (${t.you})` : m.name}
+                    title={isMe ? `${m.name} (${t.you})` : m.name}
+                  >
                     <Seat
                       name={m.name}
                       hue={m.hue}
@@ -115,7 +121,7 @@ export default function Row() {
           );
         })}
         {Array.from({ length: empty }, (_, i) => (
-          <li key={`empty-${i}`} className="row-seat" style={{ transform: `translateY(${lift(people.length + i)}px)` }}>
+          <li key={`empty-${i}`} className="row-seat row-seat-empty" style={{ transform: `translateY(${lift(people.length + i)}px)` }}>
             <button type="button" className="seat-btn" onClick={() => open("invite")} aria-label={t.emptySeat} title={t.emptySeat}>
               <span className="seat seat-empty" style={{ "--size": "48px" } as React.CSSProperties}>
                 <Plus size={16} strokeWidth={1.5} />
@@ -152,8 +158,10 @@ function Float({ f }: { f: FloatingReaction }) {
     const seat = document.querySelector<HTMLElement>(`[data-seat="${CSS.escape(f.by)}"] .seat`);
     const r = seat?.getBoundingClientRect();
     const visible = r && r.right > box.left && r.left < box.right && r.width > 0;
+    // in fullscreen the seats sit along the top edge: the reaction rises from the foot of the screen, under the sender's seat
+    const fullscreen = !!document.fullscreenElement?.contains(layer);
     const x = visible ? r.left + r.width / 2 - box.left : box.width / 2 + ((hash(f.id) % 80) - 40);
-    const bottom = visible ? box.bottom - r.top : 24;
+    const bottom = fullscreen ? 96 : visible ? box.bottom - r.top : 24;
     setPos({ x, bottom, rise: -Math.min(320, Math.max(140, box.height - bottom - 40)) });
   }, [f.by, f.id]);
   const dx = (hash(f.id) % 48) - 24;
@@ -242,7 +250,7 @@ function ActionBar() {
 
       {reactionsOn && (
         <>
-          <div className="hidden items-center gap-0.5 md:flex" role="group" aria-label={t.react}>
+          <div className="reactions-inline hidden items-center gap-0.5 md:flex" role="group" aria-label={t.react}>
             {REACTIONS.map((r, i) => (
               <button
                 key={r}
@@ -256,7 +264,7 @@ function ActionBar() {
               </button>
             ))}
           </div>
-          <div className="md:hidden">
+          <div className="reactions-menu md:hidden">
             <Menu
               label={t.react}
               placement="top"
