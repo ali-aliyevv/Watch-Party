@@ -73,7 +73,7 @@ async function render() {
         }),
       ),
     );
-    if (st && !st.hasVideo && info.linkedRoom !== null) main.append(allowAll(tab.id, info.linkedRoom));
+    if (!st?.hasVideo && info.linkedRoom !== null) main.append(allowAll(tab.id, info.linkedRoom));
     return;
   }
 
