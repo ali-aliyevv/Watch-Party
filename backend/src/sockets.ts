@@ -469,7 +469,7 @@ export function registerSockets(io: Server) {
       pb: z.number().optional(),
     }), (d, c, ack) => {
       c.member.sync = { state: d.state, drift: Math.round(d.drift * 100) / 100, at: now() };
-      socket.to(c.room.id).volatile.emit("member:sync", { id: c.member.id, sync: c.member.sync });
+      io.to(c.room.id).volatile.emit("member:sync", { id: c.member.id, sync: c.member.sync });
       onSyncReport(c.room, c.member, d.pb === undefined || d.pb === c.room.playback.updatedAt);
       ack(OK);
     });
