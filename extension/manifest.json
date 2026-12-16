@@ -23,7 +23,7 @@
   "optional_host_permissions": ["<all_urls>"],
   "content_scripts": [
     {
-      "matches": ["http://localhost/*", "http://127.0.0.1/*"],
+      "matches": ["http://localhost/*", "http://127.0.0.1/*", "https://watch-party-rqe6.onrender.com/*"],
       "js": ["bridge.js"],
       "run_at": "document_start"
     },
