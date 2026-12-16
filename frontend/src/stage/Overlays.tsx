@@ -1,7 +1,9 @@
-import { FilePlay, ListPlus, LoaderCircle, ScreenShare } from "lucide-react";
+import { FilePlay, ListPlus, LoaderCircle, MonitorPlay, ScreenShare } from "lucide-react";
 import { useRef, useState } from "react";
+import { Link } from "react-router";
 import { useLang, useT } from "../i18n";
 import { act } from "../lib/actions";
+import { useExt } from "../lib/extension";
 import { fmtBytes } from "../lib/format";
 import { cueAt } from "../lib/subtitles";
 import type { Cue, Media } from "../lib/types";
@@ -91,6 +93,8 @@ export function EmptyScreen() {
   const [value, setValue] = useState("");
   const [busy, setBusy] = useState(false);
   const secure = typeof window !== "undefined" && window.isSecureContext && !!navigator.mediaDevices?.getDisplayMedia;
+  const installed = useExt((s) => s.installed);
+  const checked = useExt((s) => s.checked);
   return (
     <div className="absolute inset-0 z-[4] grid place-items-center p-6">
       <div className="w-full max-w-[520px] text-center">
@@ -124,12 +128,28 @@ export function EmptyScreen() {
             </button>
           </form>
         )}
-        {canPlayback && secure && (
-          <button type="button" className="btn btn-ghost btn-sm mt-3" onClick={() => void startScreen().catch(() => {})}>
-            <ScreenShare size={16} strokeWidth={1.5} />
-            {t.shareScreen}
-          </button>
+        {canQueue && (
+          <ul className="empty-sources mt-4 flex flex-wrap justify-center gap-1.5" aria-label={t.whatToWatch}>
+            {["YouTube", "Netflix", "Vimeo", "Twitch", "MP4"].map((s) => (
+              <li key={s} className={`chip ${s === "Netflix" ? "chip-accent" : ""}`}>{s}</li>
+            ))}
+            <li className="chip">{t.anySite}</li>
+          </ul>
         )}
+        <div className="mt-3 flex flex-wrap items-center justify-center gap-1">
+          {canQueue && !installed && checked && (
+            <Link to="/extension" target="_blank" className="btn btn-ghost btn-sm empty-sources">
+              <MonitorPlay size={16} strokeWidth={1.5} className="text-accent" />
+              {t.extNav}
+            </Link>
+          )}
+          {canPlayback && secure && (
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => void startScreen().catch(() => {})}>
+              <ScreenShare size={16} strokeWidth={1.5} />
+              {t.shareScreen}
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );

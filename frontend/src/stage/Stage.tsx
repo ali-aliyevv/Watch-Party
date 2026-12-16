@@ -3,9 +3,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useT } from "../i18n";
 import { serverNow } from "../lib/clock";
 import { clamp, fmtList } from "../lib/format";
-import { thumbOf } from "../lib/media";
+import { refMatches, useExt } from "../lib/extension";
+import { isRemote, thumbOf } from "../lib/media";
 import { request, socket } from "../lib/socket";
-import type { SyncState } from "../lib/types";
+import type { Media, SyncState } from "../lib/types";
 import { FACTORIES, type Adapter, type AdapterEvent } from "../players";
 import { SyncEngine, type EngineStatus } from "../players/sync";
 import { useProfile } from "../store/profile";
@@ -15,8 +16,18 @@ import { toast, useUi } from "../store/ui";
 import { playback, stage } from "./control";
 import Controls from "./Controls";
 import { Countdown, Danmaku, EmptyScreen, LocalPrompt, SubtitleLine, Waiting } from "./Overlays";
+import { RemoteScreen, useRemoteSync } from "./Remote";
 
 type Phase = "idle" | "loading" | "ready" | "error";
+
+/** What keeps this person from a film on another site: no extension, or no tab showing that film yet. */
+function remoteState(m: Media): SyncState | null {
+  const x = useExt.getState();
+  if (x.checked && !x.installed) return "noext";
+  const st = x.linked ? x.status : null;
+  if (!st || !st.hasVideo || !refMatches(m, st.ref)) return "notab";
+  return null;
+}
 
 /** Light from the screen falling into the room: the film's own frame when we can draw it, its poster otherwise. */
 function Spill({ thumb, video }: { thumb: string | null; video: HTMLVideoElement | null }) {
@@ -83,6 +94,8 @@ export default function Stage() {
 
   const media = pb?.media ?? null;
   const live = !!media && (media.live || media.kind === "screen");
+  const offsite = !!media && isRemote(media.kind);
+  useRemoteSync(offsite ? media : null);
   const engine = useMemo(() => new SyncEngine(), []);
   if (import.meta.env.DEV) (window as unknown as { __wpEngine: SyncEngine }).__wpEngine = engine;
   const adapterRef = useRef<Adapter | null>(null);
@@ -111,6 +124,9 @@ export default function Stage() {
   }
   const streamId = stream?.id ?? "";
 
+  /* one beat of the clock (below); also run by a player in another tab */
+  const step = useRef(() => {});
+
   /* events from the player */
   const onEvent = useRef<(e: AdapterEvent, id: string) => void>(() => {});
   onEvent.current = (e, id) => {
@@ -122,6 +138,17 @@ export default function Stage() {
       void request("playback:ended", { mediaId: id }).catch(() => {});
     } else if (e.type === "error") {
       setPhase("error");
+    } else if (e.type === "tick") {
+      // a background tab's timers slow down; the film's own tab keeps the beat instead
+      if (document.hidden) step.current();
+    } else if (e.type === "ready") {
+      const a = adapterRef.current;
+      if (a) {
+        engine.attach(a, id);
+        engine.update(useRoom.getState().playback);
+        engine.requestSeek();
+        attachedAt.current = performance.now();
+      }
     } else if (e.type === "autoplay-blocked") {
       const a = adapterRef.current;
       if (!a) pendingBlocked.current = true;
@@ -228,39 +255,42 @@ export default function Stage() {
   /* the clock: correct the player, tell the room how we are doing */
   const lastReport = useRef({ state: "", at: 0, pb: 0 });
   const startTimer = useRef(0);
+  step.current = () => {
+    const s = engine.tick();
+    setSt(s);
+    const startsIn = engine.startsIn();
+    setStartsIn(startsIn);
+    // a scheduled start gets its own timer: the 250 ms clock alone would start each player up to a tick late
+    if (startsIn > 0 && startsIn < 1000 && !startTimer.current) {
+      startTimer.current = window.setTimeout(() => {
+        startTimer.current = 0;
+        engine.tick();
+      }, startsIn + 10);
+    }
+    if (!socket.connected) return;
+    const room = useRoom.getState();
+    const m = room.playback?.media;
+    let state: SyncState = "idle";
+    let drift = 0;
+    const remoteGap = m && isRemote(m.kind) ? remoteState(m) : null;
+    if (m?.kind === "local" && !room.localFiles[m.src]) state = "nofile";
+    else if (remoteGap) state = remoteGap;
+    else if (m && phaseRef.current === "error") state = "error";
+    else if (m && s) {
+      state = s.state;
+      drift = s.drift;
+      // a player that just appeared gets a moment to settle before it may hold up the room
+      if (state !== "ok" && performance.now() - attachedAt.current < 5000) state = "idle";
+    }
+    const now = Date.now();
+    const answers = room.playback?.updatedAt ?? 0;
+    if (state !== lastReport.current.state || answers !== lastReport.current.pb || now - lastReport.current.at > 3000) {
+      lastReport.current = { state, at: now, pb: answers };
+      void request("member:status", { state, drift: Math.round(drift * 100) / 100, pb: answers }).catch(() => {});
+    }
+  };
   useEffect(() => {
-    const id = setInterval(() => {
-      const s = engine.tick();
-      setSt(s);
-      const startsIn = engine.startsIn();
-      setStartsIn(startsIn);
-      // a scheduled start gets its own timer: the 250 ms clock alone would start each player up to a tick late
-      if (startsIn > 0 && startsIn < 1000 && !startTimer.current) {
-        startTimer.current = window.setTimeout(() => {
-          startTimer.current = 0;
-          engine.tick();
-        }, startsIn + 10);
-      }
-      if (!socket.connected) return;
-      const room = useRoom.getState();
-      const m = room.playback?.media;
-      let state: SyncState = "idle";
-      let drift = 0;
-      if (m?.kind === "local" && !room.localFiles[m.src]) state = "nofile";
-      else if (m && phaseRef.current === "error") state = "error";
-      else if (m && s) {
-        state = s.state;
-        drift = s.drift;
-        // a player that just appeared gets a moment to settle before it may hold up the room
-        if (state !== "ok" && performance.now() - attachedAt.current < 5000) state = "idle";
-      }
-      const now = Date.now();
-      const answers = room.playback?.updatedAt ?? 0;
-      if (state !== lastReport.current.state || answers !== lastReport.current.pb || now - lastReport.current.at > 3000) {
-        lastReport.current = { state, at: now, pb: answers };
-        void request("member:status", { state, drift: Math.round(drift * 100) / 100, pb: answers }).catch(() => {});
-      }
-    }, 250);
+    const id = setInterval(() => step.current(), 250);
     return () => {
       clearInterval(id);
       clearTimeout(startTimer.current);
@@ -270,7 +300,9 @@ export default function Stage() {
 
   /* commands */
   const canSeek = canPlayback && !live && (adapterRef.current?.caps.seek ?? true);
-  const time = live ? 0 : (st?.time ?? engine.target(serverNow()));
+  // until the film's own tab answers, the room's clock is the best answer to "where are we"
+  const away = offsite && !!media && remoteState(media) !== null;
+  const time = live ? 0 : away ? engine.target(serverNow()) : (st?.time ?? engine.target(serverNow()));
   const duration = st?.duration || media?.duration || 0;
 
   const togglePlay = useCallback(() => {
@@ -404,7 +436,7 @@ export default function Stage() {
             </div>
           )}
 
-          {media && (
+          {media && !offsite && (
             <div
               className="shield"
               style={{ pointerEvents: st?.stalled && !live ? "none" : undefined }}
@@ -413,12 +445,13 @@ export default function Stage() {
             />
           )}
 
-          <SubtitleLine time={time} lifted={showControls} />
+          {!offsite && <SubtitleLine time={time} lifted={showControls} />}
           <Danmaku />
 
           {!media && <EmptyScreen />}
+          {media && offsite && <RemoteScreen media={media} time={time} />}
           {media?.kind === "local" && !localUrl && <LocalPrompt media={media} />}
-          {media && phase === "loading" && !(media.kind === "screen" && !stream && mine) && (
+          {media && phase === "loading" && !offsite && !(media.kind === "screen" && !stream && mine) && (
             <div className="pointer-events-none absolute inset-0 z-[4] grid place-items-center">
               <div className="flex items-center gap-2 text-sm text-fg-2">
                 <LoaderCircle size={18} strokeWidth={1.5} className="spin" />
@@ -505,6 +538,7 @@ export default function Stage() {
               canPlayback={canPlayback}
               canSeek={canSeek}
               canRate={canPlayback && !live && (adapterRef.current?.caps.rate ?? false)}
+              remote={offsite}
               hasNext={hasNext}
               hidden={!showControls}
               fullscreen={fs}

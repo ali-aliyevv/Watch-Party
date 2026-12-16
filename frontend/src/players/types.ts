@@ -7,7 +7,11 @@ export type AdapterEvent =
   | { type: "duration"; duration: number }
   | { type: "ended" }
   | { type: "error"; message?: string }
-  | { type: "autoplay-blocked" };
+  | { type: "autoplay-blocked" }
+  /** A player in another tab reported in: worth a tick even when this tab is in the background. */
+  | { type: "tick" }
+  /** That player has just appeared (or come back): start its sync afresh. */
+  | { type: "ready" };
 
 export interface Caps {
   seek: boolean;

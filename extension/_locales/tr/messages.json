@@ -1,0 +1,67 @@
+{
+  "extName": {
+    "message": "WatchParty"
+  },
+  "extDesc": {
+    "message": "Netflix'i ve diğer sitelerdeki videoları WatchParty odanla senkron izle."
+  },
+  "popupVersion": {
+    "message": "Sürüm $VER$",
+    "placeholders": {
+      "ver": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupRoom": {
+    "message": "Bu sekme bir WatchParty odası. Odada bir Netflix filmi veya başka bir site açıldığında ekrandaki “Aç” düğmesine bas."
+  },
+  "popupRoomLinked": {
+    "message": "Filmin sekmesi bağlı"
+  },
+  "popupRoomNotLinked": {
+    "message": "Henüz film sekmesi bağlanmadı"
+  },
+  "popupPlayer": {
+    "message": "Odayla senkron"
+  },
+  "popupWaitingVideo": {
+    "message": "Bağlı, bu sayfada video bekleniyor"
+  },
+  "popupShowRoom": {
+    "message": "Odayı göster"
+  },
+  "popupDisconnect": {
+    "message": "Ayır"
+  },
+  "popupNoVideo": {
+    "message": "Henüz video bulunamadı. Videoyu başlat. Video başka bir sitenin çerçevesinde oynuyorsa tüm sitelere izin ver."
+  },
+  "popupAllowAll": {
+    "message": "Tüm sitelere izin ver"
+  },
+  "popupNoRooms": {
+    "message": "Önce bir WatchParty odası aç, sonra videonun olduğu sekmeye dön."
+  },
+  "popupConnectTitle": {
+    "message": "Bu sekmedeki videoyu odayla senkronla:"
+  },
+  "popupRoomLabel": {
+    "message": "Oda"
+  },
+  "popupConnect": {
+    "message": "Bu sekmeyi bağla"
+  },
+  "popupConnectHint": {
+    "message": "Herkes aynı sayfayı kendi tarayıcısında açar. Oynatma, duraklatma ve atlamalar herkeste aynı anda olur."
+  },
+  "popupFailed": {
+    "message": "Bu sayfa bağlanamıyor (örneğin tarayıcının kendi sayfaları veya eklenti mağazası)."
+  },
+  "hudLinked": {
+    "message": "Odaya bağlı"
+  },
+  "hudLost": {
+    "message": "Odayla bağlantı yok"
+  }
+}

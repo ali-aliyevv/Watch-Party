@@ -1,0 +1,67 @@
+{
+  "extName": {
+    "message": "WatchParty"
+  },
+  "extDesc": {
+    "message": "Netflix-i və başqa saytlardakı videonu WatchParty otağınla sinxron izlə."
+  },
+  "popupVersion": {
+    "message": "Versiya $VER$",
+    "placeholders": {
+      "ver": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupRoom": {
+    "message": "Bu tab WatchParty otağıdır. Otaqda Netflix filmi və ya başqa sayt açılanda ekrandakı “Aç” düyməsini bas."
+  },
+  "popupRoomLinked": {
+    "message": "Filmin tabı qoşulub"
+  },
+  "popupRoomNotLinked": {
+    "message": "Hələ filmin tabı qoşulmayıb"
+  },
+  "popupPlayer": {
+    "message": "Otaqla sinxrondur"
+  },
+  "popupWaitingVideo": {
+    "message": "Qoşulub, bu səhifədə video gözlənilir"
+  },
+  "popupShowRoom": {
+    "message": "Otağı göstər"
+  },
+  "popupDisconnect": {
+    "message": "Ayır"
+  },
+  "popupNoVideo": {
+    "message": "Hələ video tapılmadı. Videonu başlat. Video başqa saytın çərçivəsində oynayırsa, bütün saytlara icazə ver."
+  },
+  "popupAllowAll": {
+    "message": "Bütün saytlara icazə ver"
+  },
+  "popupNoRooms": {
+    "message": "Əvvəl WatchParty otağını aç, sonra videonun olduğu taba qayıt."
+  },
+  "popupConnectTitle": {
+    "message": "Bu tabdakı videonu otaqla sinxronla:"
+  },
+  "popupRoomLabel": {
+    "message": "Otaq"
+  },
+  "popupConnect": {
+    "message": "Bu tabı qoş"
+  },
+  "popupConnectHint": {
+    "message": "Hər kəs eyni səhifəni öz brauzerində açır. Oynatma, fasilə və irəli çəkmə hamıda eyni anda olur."
+  },
+  "popupFailed": {
+    "message": "Bu səhifəni qoşmaq olmur (məsələn, brauzerin öz səhifələri və ya genişlənmə mağazası)."
+  },
+  "hudLinked": {
+    "message": "Otağa qoşulub"
+  },
+  "hudLost": {
+    "message": "Otaqla əlaqə yoxdur"
+  }
+}

@@ -1,0 +1,67 @@
+{
+  "extName": {
+    "message": "WatchParty"
+  },
+  "extDesc": {
+    "message": "Watch Netflix and videos on other sites in sync with your WatchParty room."
+  },
+  "popupVersion": {
+    "message": "Version $VER$",
+    "placeholders": {
+      "ver": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupRoom": {
+    "message": "This tab is a WatchParty room. When the room shows a Netflix film or another site, press “Open” on its screen."
+  },
+  "popupRoomLinked": {
+    "message": "The film's tab is connected"
+  },
+  "popupRoomNotLinked": {
+    "message": "No film tab connected yet"
+  },
+  "popupPlayer": {
+    "message": "In sync with the room"
+  },
+  "popupWaitingVideo": {
+    "message": "Connected, waiting for a video on this page"
+  },
+  "popupShowRoom": {
+    "message": "Show the room"
+  },
+  "popupDisconnect": {
+    "message": "Disconnect"
+  },
+  "popupNoVideo": {
+    "message": "No video found yet. Start the video. If it plays inside a frame from another site, allow access to all sites."
+  },
+  "popupAllowAll": {
+    "message": "Allow on all sites"
+  },
+  "popupNoRooms": {
+    "message": "Open a WatchParty room first, then come back to the tab with the video."
+  },
+  "popupConnectTitle": {
+    "message": "Sync the video in this tab with the room:"
+  },
+  "popupRoomLabel": {
+    "message": "Room"
+  },
+  "popupConnect": {
+    "message": "Connect this tab"
+  },
+  "popupConnectHint": {
+    "message": "Everyone opens the same page in their own browser. Play, pause and jumps then happen for everyone at once."
+  },
+  "popupFailed": {
+    "message": "This page can't be connected (for example browser pages or the extension store)."
+  },
+  "hudLinked": {
+    "message": "Connected to the room"
+  },
+  "hudLost": {
+    "message": "Not connected to the room"
+  }
+}

@@ -1,5 +1,5 @@
 import {
-  ArrowDown, ArrowUp, ChevronDown, Clapperboard, Ellipsis, GripVertical, ListMusic, ListPlus, LoaderCircle, Monitor, Play,
+  ArrowDown, ArrowUp, ChevronDown, Clapperboard, Ellipsis, Globe, GripVertical, ListMusic, ListPlus, LoaderCircle, Monitor, MonitorPlay, Play,
   RotateCcwClock, Search, Shuffle, Trash, Tv, Upload, X,
 } from "lucide-react";
 import { useRef, useState } from "react";
@@ -19,6 +19,7 @@ interface SearchResult { kind: MediaKind; src: string; title: string; thumb: str
 
 const KIND_ICON: Record<MediaKind, typeof Clapperboard> = {
   youtube: Clapperboard, vimeo: Clapperboard, twitch: Tv, soundcloud: ListMusic, file: Clapperboard, local: Upload, screen: Monitor,
+  netflix: MonitorPlay, web: Globe,
 };
 
 export function Thumb({ media, className = "w-16" }: { media: Pick<Media, "kind" | "src" | "thumb">; className?: string }) {
@@ -55,7 +56,7 @@ export default function Queue() {
   const fileInput = useRef<HTMLInputElement>(null);
   const searchOn = !!config?.search;
 
-  const isLink = (v: string) => /^https?:\/\//i.test(v) || /^(www\.)?(youtube\.com|youtu\.be|vimeo\.com|twitch\.tv|soundcloud\.com)\//i.test(v);
+  const isLink = (v: string) => /^https?:\/\//i.test(v) || /^(www\.)?(youtube\.com|youtu\.be|vimeo\.com|twitch\.tv|soundcloud\.com|netflix\.com)\//i.test(v);
 
   async function add(value: string, playNow = false) {
     const v = value.trim();

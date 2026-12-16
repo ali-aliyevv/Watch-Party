@@ -67,8 +67,47 @@ export function parseInput(raw: string): Parsed | null {
     const canonical = `https://soundcloud.com${u.pathname.replace(/\/$/, "")}`;
     return { type: "media", kind: "soundcloud", src: canonical, canonical };
   }
+  if (host === "netflix.com" || host.endsWith(".netflix.com")) {
+    // /watch/80057281, /title/80057281, /az-en/title/80057281, /browse?jbv=80057281
+    const id = u.pathname.match(/\/(?:watch|title)\/(\d{5,10})(?:\/|$)/)?.[1] ?? u.searchParams.get("jbv")?.match(/^\d{5,10}$/)?.[0];
+    if (!id) return null;
+    return { type: "media", kind: "netflix", src: id, canonical: `https://www.netflix.com/watch/${id}` };
+  }
   if (FILE_EXT.test(u.pathname)) return { type: "media", kind: "file", src: u.toString(), canonical: u.toString() };
+  // any other page: each person opens it in their own browser and the extension keeps the video on it in step
+  if (u.hostname.includes(".") && !/^\d+\.\d+\.\d+\.\d+$/.test(u.hostname)) {
+    u.hash = "";
+    return { type: "media", kind: "web", src: u.toString(), canonical: u.toString() };
+  }
   return null;
+}
+
+/** "www.disneyplus.com" → "disneyplus.com": a readable name for a page until its own title is known. */
+export const siteName = (url: string) => {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return url;
+  }
+};
+
+/** Title and poster of a Netflix title from its public page. Episode ids have no page: then the room falls back to "Netflix". */
+async function netflixMeta(id: string): Promise<{ title?: string; thumb?: string }> {
+  const r = await fetch(`https://www.netflix.com/title/${id}`, {
+    signal: AbortSignal.timeout(4500),
+    headers: { accept: "text/html", "accept-language": "en", "user-agent": "Mozilla/5.0 (compatible; WatchParty/1.0)" },
+  });
+  if (!r.ok) return {};
+  const html = (await r.text()).slice(0, 400_000);
+  const meta = (prop: string) =>
+    html.match(new RegExp(`<meta[^>]+property="og:${prop}"[^>]+content="([^"]*)"`, "i"))?.[1] ??
+    html.match(new RegExp(`<meta[^>]+content="([^"]*)"[^>]+property="og:${prop}"`, "i"))?.[1];
+  const raw = meta("title");
+  const title = raw
+    ? decodeEntities(raw).replace(/\s*[|–-]\s*Netflix.*$/i, "").replace(/^(Watch|İzlə|İzle|Смотреть)\s+/i, "").trim()
+    : undefined;
+  const thumb = meta("image");
+  return { title: title || undefined, thumb: thumb && /^https:\/\//.test(thumb) ? decodeEntities(thumb) : undefined };
 }
 
 function fallbackTitle(p: Extract<Parsed, { type: "media" }>): string {
@@ -83,6 +122,10 @@ function fallbackTitle(p: Extract<Parsed, { type: "media" }>): string {
         return last;
       }
     }
+    case "netflix":
+      return "Netflix";
+    case "web":
+      return siteName(p.src);
     default:
       return p.canonical;
   }
@@ -119,7 +162,13 @@ export async function resolveMedia(p: Extract<Parsed, { type: "media" }>): Promi
       const j = await oembed(`https://soundcloud.com/oembed?format=json&url=${encodeURIComponent(p.canonical)}`);
       if (j?.title) ref.title = String(j.title);
       if (typeof j?.thumbnail_url === "string") ref.thumb = j.thumbnail_url;
+    } else if (p.kind === "netflix") {
+      // best effort: a page we cannot read keeps "Netflix", and the extension names the film once it plays
+      const m = await netflixMeta(p.src).catch(() => ({}) as { title?: string; thumb?: string });
+      if (m.title) ref.title = m.title;
+      if (m.thumb) ref.thumb = m.thumb;
     }
+    // web pages are never fetched by the server: any address could point inside its network
   } catch (err) {
     if (err instanceof MediaError) throw err;
   }

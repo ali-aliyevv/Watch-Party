@@ -24,6 +24,8 @@ interface Props {
   canPlayback: boolean;
   canSeek: boolean;
   canRate: boolean;
+  /** The film plays in another tab (Netflix, another site): its sound and subtitles live there. */
+  remote?: boolean;
   hasNext: boolean;
   hidden: boolean;
   fullscreen: boolean;
@@ -94,7 +96,7 @@ export default function Controls(p: Props) {
             <SkipForward {...ic} />
           </button>
         )}
-        <div className="group/vol flex items-center">
+        {!p.remote && <div className="group/vol flex items-center">
           <button
             type="button"
             className={btn}
@@ -114,18 +116,20 @@ export default function Controls(p: Props) {
             aria-label={t.volume}
             onChange={(e) => setPrefs({ volume: Number(e.target.value), muted: Number(e.target.value) === 0 })}
           />
-        </div>
+        </div>}
         {p.live ? (
           <span className="badge badge-live ml-2">{t.live}</span>
         ) : (
           <span className="tnum ml-2 text-sm whitespace-nowrap text-fg-2">
-            <span className="text-fg">{fmtTime(p.time)}</span> / {fmtTime(p.duration)}
+            <span className="text-fg">{fmtTime(p.time)}</span>
+            {/* a film on another site has no known length until someone's tab reports it */}
+            {p.duration > 0 && <> / {fmtTime(p.duration)}</>}
           </span>
         )}
         {rate !== 1 && !p.live && <span className="tnum ml-2 text-sm text-fg-2">{rate}×</span>}
 
         <div className="ml-auto flex items-center gap-1">
-          {!p.live && (
+          {!p.live && !p.remote && (
             <Menu
               label={t.subtitles}
               placement="top"
@@ -261,7 +265,7 @@ export default function Controls(p: Props) {
                     <div className="menu-sep" />
                   </>
                 )}
-                {!p.live && (
+                {!p.live && !p.remote && (
                   <Stepper
                     label={t.audioDelay}
                     hint={t.audioDelayHint}
@@ -277,7 +281,7 @@ export default function Controls(p: Props) {
             )}
           </Menu>
 
-          {p.pip && (
+          {p.pip && !p.remote && (
             <button type="button" className={btn} onClick={p.onPip} aria-label={t.pip} title={t.pip}>
               <PictureInPicture2 {...ic} />
             </button>

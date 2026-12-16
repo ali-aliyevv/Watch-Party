@@ -1,5 +1,6 @@
 import { createHash, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import { nanoid } from "nanoid";
+import { siteName } from "./media.js";
 import type { ChatMessage, Level, Media, Member, Playback, QueueItem, Room, SysKey } from "./types.js";
 
 export const now = () => Date.now();
@@ -152,7 +153,17 @@ export function preview(room: Room, online: number) {
     locked: room.settings.locked,
     hasPassword: !!room.passwordHash,
     visibility: room.settings.visibility,
-    playing: media ? { title: media.title, thumb: media.thumb, kind: media.kind, live: media.live, playing: room.playback.playing } : null,
+    playing: media
+      ? {
+          title: media.title,
+          thumb: media.thumb,
+          kind: media.kind,
+          // only the site's name: a page link can carry private tokens, and the lobby is open to anyone with the room link
+          site: media.kind === "web" ? siteName(media.src) : null,
+          live: media.live,
+          playing: room.playback.playing,
+        }
+      : null,
     people,
   };
 }

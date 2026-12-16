@@ -1,22 +1,33 @@
 import {
-  Bookmark, Captions, ChartBar, Clapperboard, FilePlay, Film, Hourglass, LoaderCircle, Lock, Mic, ScreenShare, Search, Settings2,
-  ShieldCheck, Users, X,
+  ArrowRight, Bookmark, Captions, ChartBar, Clapperboard, FilePlay, Film, Hourglass, LoaderCircle, Lock, Mic, MonitorPlay, Puzzle,
+  ScreenShare, Search, Settings2, ShieldCheck, Users, X,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import LangMenu from "../components/LangMenu";
 import Logo from "../components/Logo";
 import Menu from "../components/Menu";
+import Reveal from "../components/Reveal";
 import Seat from "../components/Seat";
+import { HereArt, SyncArt } from "../components/SyncArt";
 import ProfileDialog from "../dialogs/ProfileDialog";
 import { errorText, useLang, useT } from "../i18n";
 import { relativeTime } from "../lib/format";
 import { deviceSecret, forgetRoom, recentRooms, rememberRoom, type RecentRoom } from "../lib/identity";
-import { looksPlayable, resolveLink, type Resolved } from "../lib/media";
+import { looksPlayable, resolveLink, siteOf, type Resolved } from "../lib/media";
 import { api, RequestError } from "../lib/socket";
 import type { RoomPreview } from "../lib/types";
 import { useProfile } from "../store/profile";
 import { toast, useUi } from "../store/ui";
+
+/** Any web address: a page with a film on it plays through the extension. */
+const looksLikePage = (v: string) => /^https?:\/\/[^\s/]+\.[^\s/]+/i.test(v);
+
+/** Back to the lit screen, ready for a link. */
+function toHeroLink() {
+  window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  document.getElementById("hero-link")?.focus({ preventScroll: true });
+}
 
 export default function Home() {
   const t = useT();
@@ -32,6 +43,10 @@ export default function Home() {
       <header className="mx-auto flex h-16 max-w-[1200px] items-center gap-3 px-5 sm:px-8">
         <Logo />
         <div className="ml-auto flex items-center gap-1">
+          <Link to="/extension" className="btn btn-ghost btn-sm nav-link" aria-label={t.extNav} title={t.extNav}>
+            <MonitorPlay size={16} strokeWidth={1.5} />
+            <span className="hidden sm:inline">{t.extNav}</span>
+          </Link>
           <LangMenu />
           <button type="button" className="btn btn-ghost btn-sm" onClick={() => open("profile")} aria-label={t.profile} title={t.profile}>
             <Seat name={name || "?"} hue={hue} size={22} />
@@ -42,16 +57,21 @@ export default function Home() {
 
       <main>
         <Hero />
+        <Ways />
         <NowShowing />
         <Recent />
         <Inside />
       </main>
 
       <footer className="border-t border-line">
-        <div className="mx-auto flex max-w-[1200px] flex-wrap items-center gap-4 px-5 py-8 sm:px-8">
+        <div className="mx-auto flex max-w-[1200px] flex-wrap items-center gap-x-6 gap-y-3 px-5 py-8 sm:px-8">
           <Logo />
           <p className="text-sm text-fg-3">{t.footer}</p>
-          <div className="ml-auto">
+          <div className="ml-auto flex items-center gap-1">
+            <Link to="/extension" className="btn btn-ghost btn-sm nav-link">
+              <MonitorPlay size={16} strokeWidth={1.5} />
+              {t.extNav}
+            </Link>
             <LangMenu />
           </div>
         </div>
@@ -62,6 +82,8 @@ export default function Home() {
 }
 
 /* ── hero: the lit screen is where a room begins ─────────────────────────── */
+
+const SOURCES = ["YouTube", "Netflix", "Vimeo", "Twitch", "SoundCloud", "MP4 · HLS"];
 
 function Hero() {
   const t = useT();
@@ -79,7 +101,7 @@ function Hero() {
   // a pasted link shows its picture on the screen before the room exists
   useEffect(() => {
     const v = link.trim();
-    if (!looksPlayable(v)) return setFilm(null);
+    if (!looksPlayable(v) && !looksLikePage(v)) return setFilm(null);
     let live = true;
     const id = setTimeout(() => void resolveLink(v).then((r) => live && setFilm(r)), 350);
     return () => {
@@ -119,105 +141,99 @@ function Hero() {
     navigate(`/room/${m[1].toLowerCase()}`);
   };
 
+  const pic = film?.thumb ?? null;
+  // Netflix and other sites play in each person's own tab: say so before the room opens
+  const away = film?.kind === "netflix" ? t.heroNetflix : film?.kind === "web" ? t.heroSite(siteOf(film.src)) : null;
+
   return (
-    <section className="hero-grid mx-auto max-w-[1200px] px-5 pt-6 pb-16 sm:px-8 lg:min-h-[calc(100dvh-64px)] lg:pb-20">
+    <section className="hero-grid mx-auto max-w-[1200px] px-5 pt-6 pb-16 sm:px-8 lg:min-h-[min(calc(100dvh-64px),720px)] lg:pb-20">
       <div className="hero-text rise">
         <h1 className="display text-4xl leading-[1.05] sm:text-5xl">{t.heroTitle}</h1>
         <p className="mt-5 max-w-[440px] text-lg text-fg-2">{t.heroText}</p>
       </div>
-      <form
-          className="hero-join max-w-[400px]"
-          onSubmit={(e) => {
-            e.preventDefault();
-            join();
-          }}
-        >
-          <label className="label" htmlFor="join-code">{t.orJoin}</label>
-          <div className="flex gap-2">
-            <input
-              id="join-code"
-              className="field"
-              value={code}
-              onChange={(e) => setCode(e.target.value)}
-              placeholder={t.codePlaceholder}
-              autoComplete="off"
-              spellCheck={false}
-              aria-describedby="join-hint"
-            />
-            <button type="submit" className="btn btn-raised" disabled={!code.trim()}>{t.join}</button>
-          </div>
-          <p id="join-hint" className="hint mt-1.5">{t.codeLabel}</p>
-      </form>
 
-      <div className="hall hero-hall rise" style={{ animationDelay: "60ms" }}>
-        {film?.thumb ? (
+      <div className="hall hero-hall rise" style={{ animationDelay: "80ms" }}>
+        {pic ? (
           <div className="spill" aria-hidden="true">
-            <img src={film.thumb} alt="" />
+            <img src={pic} alt="" />
           </div>
         ) : (
           <div className="spill spill-lit" aria-hidden="true" />
         )}
         <div className="screen hero-screen">
-          {film?.thumb && <img src={film.thumb} alt="" className="absolute inset-0 h-full w-full object-cover" />}
-          {!film?.thumb && <div className="lit-screen absolute inset-0" />}
+          {pic ? <img src={pic} alt="" className="absolute inset-0 h-full w-full object-cover" /> : <div className="lit-screen absolute inset-0" />}
           <form
-            className={`absolute inset-0 flex flex-col gap-3 p-4 sm:p-8 ${film?.thumb ? "scrim-bottom justify-end" : "justify-center"}`}
+            className={`absolute inset-0 flex flex-col p-4 sm:p-7 ${pic ? "scrim-bottom justify-end" : ""}`}
             onSubmit={(e) => {
               e.preventDefault();
               void create();
             }}
           >
-            <label className={`text-sm ${film?.thumb ? "text-fg-2" : "text-light-fg/70"}`} htmlFor="hero-link">
-              {film ? film.title : t.screenLabel}
-            </label>
-            <div className="flex flex-wrap gap-2 sm:flex-nowrap">
-              <input
-                id="hero-link"
-                className={`field ${film?.thumb ? "" : "field-light"} min-w-0 flex-1 basis-full sm:basis-auto`}
-                value={link}
-                onChange={(e) => setLink(e.target.value)}
-                placeholder={t.screenPlaceholder}
-                autoComplete="off"
-                spellCheck={false}
-              />
-              <Menu
-                label={t.roomSettings}
-                align="end"
-                trigger={(p) => (
-                  <button
-                    type="button"
-                    {...p}
-                    className={`btn btn-icon ${film?.thumb ? "btn-raised" : "btn-on-light"}`}
-                    aria-label={t.roomSettings}
-                    title={t.roomSettings}
-                  >
-                    <Settings2 size={18} strokeWidth={1.5} />
-                  </button>
-                )}
-              >
-                {() => (
-                  <div className="flex w-72 flex-col gap-4 p-2">
-                    <div>
-                      <label className="label" htmlFor="hero-name">{t.roomNameLabel}</label>
-                      <input id="hero-name" className="field" value={roomName} maxLength={60} onChange={(e) => setRoomName(e.target.value)} placeholder={t.roomNamePlaceholder} />
+            <div className={`flex flex-col gap-3 ${pic ? "" : "my-auto"}`}>
+              <label className={`truncate text-sm ${pic ? "text-fg-2" : "text-light-fg/70"}`} htmlFor="hero-link">
+                {film ? film.title : t.screenLabel}
+              </label>
+              <div className="flex flex-wrap gap-2 sm:flex-nowrap">
+                <input
+                  id="hero-link"
+                  className={`field ${pic ? "" : "field-light"} min-w-0 flex-1 basis-full sm:basis-auto`}
+                  value={link}
+                  onChange={(e) => setLink(e.target.value)}
+                  placeholder={t.screenPlaceholder}
+                  autoComplete="off"
+                  spellCheck={false}
+                  aria-describedby="hero-note"
+                />
+                <Menu
+                  label={t.roomSettings}
+                  align="end"
+                  trigger={(p) => (
+                    <button
+                      type="button"
+                      {...p}
+                      className={`btn btn-icon ${pic ? "btn-raised" : "btn-on-light"}`}
+                      aria-label={t.roomSettings}
+                      title={t.roomSettings}
+                    >
+                      <Settings2 size={18} strokeWidth={1.5} />
+                    </button>
+                  )}
+                >
+                  {() => (
+                    <div className="flex w-72 flex-col gap-4 p-2">
+                      <div>
+                        <label className="label" htmlFor="hero-name">{t.roomNameLabel}</label>
+                        <input id="hero-name" className="field" value={roomName} maxLength={60} onChange={(e) => setRoomName(e.target.value)} placeholder={t.roomNamePlaceholder} />
+                      </div>
+                      <label className="flex items-center gap-3 text-base">
+                        <input type="checkbox" className="switch" checked={priv} onChange={(e) => setPriv(e.target.checked)} />
+                        {t.privateRoom}
+                      </label>
+                      <div>
+                        <label className="label" htmlFor="hero-pw">{t.passwordOptional}</label>
+                        <input id="hero-pw" className="field" type="password" autoComplete="new-password" value={password} maxLength={128} onChange={(e) => setPassword(e.target.value)} />
+                      </div>
                     </div>
-                    <label className="flex items-center gap-3 text-base">
-                      <input type="checkbox" className="switch" checked={priv} onChange={(e) => setPriv(e.target.checked)} />
-                      {t.privateRoom}
-                    </label>
-                    <div>
-                      <label className="label" htmlFor="hero-pw">{t.passwordOptional}</label>
-                      <input id="hero-pw" className="field" type="password" autoComplete="new-password" value={password} maxLength={128} onChange={(e) => setPassword(e.target.value)} />
-                    </div>
-                  </div>
-                )}
-              </Menu>
-              <button type="submit" className={`btn flex-1 sm:flex-none ${film?.thumb ? "btn-light" : "btn-dark"}`} disabled={busy}>
-                {busy && <LoaderCircle size={16} strokeWidth={1.5} className="spin" />}
-                {busy ? t.opening : t.openRoom}
-              </button>
+                  )}
+                </Menu>
+                <button type="submit" className={`btn flex-1 sm:flex-none ${pic ? "btn-light" : "btn-dark"}`} disabled={busy}>
+                  {busy && <LoaderCircle size={16} strokeWidth={1.5} className="spin" />}
+                  {busy ? t.opening : t.openRoom}
+                </button>
+              </div>
+              <p id="hero-note" className={`flex gap-2 text-sm ${pic ? "text-fg-2" : "text-light-fg/60"}`}>
+                {away && <Puzzle size={15} strokeWidth={1.5} className={`mt-px shrink-0 ${pic ? "text-accent" : ""}`} />}
+                <span>{away ?? (film ? null : t.screenHint)}</span>
+              </p>
             </div>
-            {!film && <p className="text-sm text-light-fg/60">{t.screenHint}</p>}
+            {!film && (
+              <ul className="hidden flex-wrap gap-1.5 sm:flex" aria-label={t.whatToWatch}>
+                {SOURCES.map((s) => (
+                  <li key={s} className={`chip chip-light ${s === "Netflix" ? "chip-accent" : ""}`}>{s}</li>
+                ))}
+                <li className="chip chip-light">{t.anySite}</li>
+              </ul>
+            )}
           </form>
         </div>
         <ul className="mt-6 flex items-end justify-center gap-3 sm:gap-4" aria-hidden="true">
@@ -232,6 +248,95 @@ function Hero() {
             </li>
           ))}
         </ul>
+      </div>
+      <form
+        className="hero-join max-w-[400px] rise"
+        style={{ animationDelay: "120ms" }}
+        onSubmit={(e) => {
+          e.preventDefault();
+          join();
+        }}
+      >
+        <label className="label" htmlFor="join-code">{t.orJoin}</label>
+        <div className="flex gap-2">
+          <input
+            id="join-code"
+            className="field"
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+            placeholder={t.codePlaceholder}
+            autoComplete="off"
+            spellCheck={false}
+            aria-describedby="join-hint"
+          />
+          <button type="submit" className="btn btn-raised" disabled={!code.trim()}>{t.join}</button>
+        </div>
+        <p id="join-hint" className="hint mt-1.5">{t.codeLabel}</p>
+      </form>
+    </section>
+  );
+}
+
+/* ── two ways to watch: the room's player, or each person's own Netflix ─── */
+
+function Ways() {
+  const t = useT();
+  const here: [typeof Film, string][] = [
+    [Clapperboard, t.srcStreams],
+    [Film, t.srcFiles],
+    [FilePlay, t.srcLocal],
+    [ScreenShare, t.srcScreen],
+  ];
+  return (
+    <section className="border-t border-line">
+      <div className="mx-auto max-w-[1200px] px-5 py-16 sm:px-8 lg:py-20">
+        <Reveal>
+          <h2 className="display text-3xl">{t.waysTitle}</h2>
+          <p className="mt-3 max-w-[560px] text-fg-2">{t.whatToWatchText}</p>
+        </Reveal>
+        <div className="mt-10 grid gap-6 lg:grid-cols-2">
+          <Reveal className="way">
+            <div className="way-art">
+              <HereArt />
+            </div>
+            <div className="way-body">
+              <h3 className="text-xl font-medium">{t.wayHereTitle}</h3>
+              <p className="text-fg-2">{t.wayHereText}</p>
+              <ul className="mt-1 flex flex-col gap-3">
+                {here.map(([Icon, text]) => (
+                  <li key={text} className="flex gap-3 text-base">
+                    <Icon size={17} strokeWidth={1.5} className="mt-0.5 shrink-0 text-fg-3" />
+                    <span>{text}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </Reveal>
+          <Reveal className="way" delay={0.08}>
+            <div className="way-art">
+              <SyncArt />
+            </div>
+            <div className="way-body">
+              <h3 className="text-xl font-medium">{t.wayExtTitle}</h3>
+              <p className="text-fg-2">{t.wayExtText}</p>
+              <ul className="mt-1 flex flex-wrap gap-1.5">
+                <li className="chip chip-accent">
+                  <MonitorPlay size={14} strokeWidth={1.5} />
+                  Netflix
+                </li>
+                <li className="chip">{t.anySite}</li>
+              </ul>
+              <p className="hint">{t.extDesktopOnly}</p>
+              <div className="mt-auto pt-2">
+                <Link to="/extension" className="btn btn-raised">
+                  <Puzzle size={16} strokeWidth={1.5} />
+                  {t.wayExtCta}
+                  <ArrowRight size={16} strokeWidth={1.5} />
+                </Link>
+              </div>
+            </div>
+          </Reveal>
+        </div>
       </div>
     </section>
   );
@@ -279,7 +384,19 @@ function NowShowing() {
             ))}
           </ul>
         ) : rooms.length === 0 ? (
-          <p className="mt-8 max-w-md text-fg-2">{q ? t.noRoomsFound : t.nowShowingEmpty}</p>
+          q ? (
+            <p className="mt-8 max-w-md text-fg-2">{t.noRoomsFound}</p>
+          ) : (
+            <Reveal className="mt-8">
+              <div className="marquee">
+                <p className="display max-w-[520px] text-2xl text-fg">{t.nowShowingEmpty}</p>
+                <button type="button" className="btn btn-light" onClick={toHeroLink}>
+                  {t.openRoom}
+                  <ArrowRight size={16} strokeWidth={1.5} />
+                </button>
+              </div>
+            </Reveal>
+          )
         ) : (
           <ul className="mt-8 grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
             {rooms.map((r) => (
@@ -295,6 +412,7 @@ function NowShowing() {
 function RoomCard({ r }: { r: RoomPreview }) {
   const t = useT();
   const p = r.playing;
+  const away = p?.kind === "netflix" ? "Netflix" : p?.kind === "web" ? (p.site ?? null) : null;
   return (
     <li>
       <Link to={`/room/${r.id}`} className="room-card group block rounded-lg">
@@ -309,6 +427,12 @@ function RoomCard({ r }: { r: RoomPreview }) {
           <div className="absolute top-2 left-2 flex gap-1">
             {p?.live && <span className="badge badge-live">{t.live}</span>}
             {p && !p.live && !p.playing && <span className="badge">{t.pausedNow}</span>}
+            {away && (
+              <span className="badge">
+                <MonitorPlay size={11} strokeWidth={2} />
+                {away}
+              </span>
+            )}
             {r.hasPassword && (
               <span className="badge">
                 <Lock size={11} strokeWidth={2} />
@@ -384,16 +508,10 @@ function Recent() {
   );
 }
 
-/* ── what the room can do ────────────────────────────────────────────────── */
+/* ── what the room can do: a printed programme ───────────────────────────── */
 
 function Inside() {
   const t = useT();
-  const sources: [typeof Film, string][] = [
-    [Clapperboard, t.srcStreams],
-    [Film, t.srcFiles],
-    [FilePlay, t.srcLocal],
-    [ScreenShare, t.srcScreen],
-  ];
   const features: [typeof Film, string][] = [
     [Mic, t.featVoice],
     [Hourglass, t.featWait],
@@ -404,30 +522,19 @@ function Inside() {
   ];
   return (
     <section className="border-t border-line">
-      <div className="mx-auto grid max-w-[1200px] gap-12 px-5 py-16 sm:px-8 lg:grid-cols-2 lg:gap-16">
-        <div>
-          <h2 className="display text-2xl">{t.whatToWatch}</h2>
-          <p className="mt-3 max-w-[480px] text-fg-2">{t.whatToWatchText}</p>
-          <ul className="mt-6 flex flex-col gap-4">
-            {sources.map(([Icon, text]) => (
-              <li key={text} className="flex gap-3">
-                <Icon size={18} strokeWidth={1.5} className="mt-0.5 shrink-0 text-fg-3" />
+      <div className="mx-auto max-w-[1200px] px-5 py-16 sm:px-8 lg:py-20">
+        <Reveal>
+          <h2 className="display text-3xl">{t.insideTitle}</h2>
+          <ol className="programme mt-8">
+            {features.map(([Icon, text], i) => (
+              <li key={text}>
+                <span className="programme-num">{String(i + 1).padStart(2, "0")}</span>
+                <Icon size={18} strokeWidth={1.5} />
                 <span>{text}</span>
               </li>
             ))}
-          </ul>
-        </div>
-        <div>
-          <h2 className="display text-2xl">{t.insideTitle}</h2>
-          <ul className="mt-6 flex flex-col gap-4">
-            {features.map(([Icon, text]) => (
-              <li key={text} className="flex gap-3">
-                <Icon size={18} strokeWidth={1.5} className="mt-0.5 shrink-0 text-fg-3" />
-                <span>{text}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
+          </ol>
+        </Reveal>
       </div>
     </section>
   );

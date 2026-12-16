@@ -5,7 +5,7 @@ Dostların harada olmasından asılı olmayaraq eyni filmi eyni saniyədə izlə
 ## Funksiyalar
 
 ### Birlikdə izləmək
-- Mənbələr: YouTube, Vimeo, Twitch, SoundCloud, birbaşa video linkləri (MP4, WebM), HLS axınları (`.m3u8`), ekran paylaşımı. Kompüterdəki fayl üçün hər kəs eyni filmin öz nüsxəsini seçir; fayl ölçüsü fərqlidirsə tətbiq xəbərdarlıq edir.
+- Mənbələr: YouTube, Vimeo, Twitch, SoundCloud, birbaşa video linkləri (MP4, WebM), HLS axınları (`.m3u8`), ekran paylaşımı, həmçinin genişlənmə ilə Netflix və istənilən sayt (aşağıda). Kompüterdəki fayl üçün hər kəs eyni filmin öz nüsxəsini seçir; fayl ölçüsü fərqlidirsə tətbiq xəbərdarlıq edir.
 - Sinxron: hər oyunçu serverin saatına bağlıdır. Kiçik fərqi sürəti bir az dəyişərək hiss etdirmədən bağlayır, böyük fərqdə lazım olan nöqtəyə keçir.
 - İrəli-geri çəkəndə hamı yeni nöqtədə dayanır, hər oyunçu yükləyib hazır olanda film hamıda eyni anda yenidən başlayır (ən çox 6 saniyə gözləyir).
 - "Hamını gözlə": kiminsə interneti ilişəndə otaq onu gözləyir (ən çox 20 saniyə), sonra hamı birlikdə davam edir.
@@ -45,6 +45,21 @@ Dostların harada olmasından asılı olmayaraq eyni filmi eyni saniyədə izlə
 - Bağlantı qopanda avtomatik yenidən qoşulur; eyni yer başqa tabda açılanda "Burada davam et" təklif edir.
 - Klaviatura qısayolları (aşağıda).
 
+## Netflix və başqa saytlar
+
+Netflix filmi başqa sayta yerləşdirməyə icazə vermir, ona görə hər kəs filmi öz hesabında, öz tabında açır. Tabları WatchParty genişlənməsi birləşdirir (kompüterdə: Chrome, Edge, Brave, Opera).
+
+- Otağa Netflix linki atılır, ən yaxşısı pleyerdəki `netflix.com/watch/…` ünvanıdır. Ekranda "Netflix-də aç" düyməsi çıxır və film otağın yanındakı tabda açılır.
+- Oynatma, fasilə və irəli çəkmə hamıda eyni anda olur. Bunu filmin öz tabında da etmək olar; pleyeri idarə etməyə icazəsi olmayanın etdiyini otaq geri qaytarır.
+- Növbəti seriyaya keçəndə otaq hamını ora aparır. Mesajlar və reaksiyalar filmin üstündə görünür.
+- Başqa saytlar da eyni cür işləyir: istənilən səhifənin linkini otağa at. Netflix-dən başqa saytda genişlənmə ilk dəfə icazə istəyir: filmin tabında WatchParty ikonuna klikləyib "Bu tabı qoş" basmaq kifayətdir (və ya bir dəfəlik "Bütün saytlarda icazə ver").
+
+Quraşdırmaq: saytda "Netflix ilə izlə" səhifəsini (`/extension`) aç, ZIP-i yüklə, qovluğa çıxart, `chrome://extensions` səhifəsində "Developer mode"-u yandır və "Load unpacked" ilə həmin qovluğu seç.
+
+- ZIP-i backend yükləmə anında hazırlayır və manifestə yalnız faylın yükləndiyi ünvanı (üstəgəl `localhost`) yazır, ona görə genişlənmə başqa saytlarla danışmır. Sayta öz domenini qoşsan, genişlənməni yeni ünvandan yenidən yükləmək lazımdır.
+- Genişlənmənin kodu `extension/` qovluğundadır. Dəyişiklikdən sonra `extension/manifest.json`-da `version`-u artır: sayt köhnə versiyanı görəndə yenisini yükləməyi təklif edir. Quraşdırılmış genişlənmə özü yenilənmir; yeni ZIP-i yükləyib köhnə qovluğu əvəz etmək və genişlənmələr səhifəsində yeniləmə düyməsini basmaq lazımdır.
+- Lokal yoxlamaq üçün `extension/` qovluğunu birbaşa "Load unpacked" ilə yükləmək olar: o, `localhost`-da işləyir.
+
 ## İşə salmaq
 
 Node.js 22 və ya daha yeni versiya lazımdır.
@@ -82,6 +97,7 @@ cd ../backend && npm run build
 | `YOUTUBE_API_KEY` | Növbədə YouTube axtarışı | boş (axtarış görünmür) |
 | `ICE_SERVERS` | Səsli və görüntülü söhbət üçün STUN/TURN serverləri, JSON siyahısı | Google-un açıq STUN serverləri |
 | `STATIC_DIR` | Hazır frontend-i backend-dən vermək | boş |
+| `EXTENSION_DIR` | Genişlənmənin faylları (ZIP buradan yığılır) | `../extension` |
 
 `frontend/.env` (nümunə: `frontend/.env.example`):
 
@@ -96,6 +112,7 @@ cd ../backend && npm run build
 - Sərt şəbəkələrdə (iş şəbəkələri, bəzi mobil operatorlar) birbaşa bağlantı alınmır; orada `ICE_SERVERS` ilə TURN serveri vermək lazımdır.
 - Otaqlar `DATA_FILE`-da saxlanır, server yenidən başlayanda itmir.
 - YouTube, Vimeo və Twitch reklamları və girişləri öz pleyerlərində göstərir. Belə pleyer ilişəndə tətbiq klikləri birbaşa pleyerin özünə ötürür.
+- Genişlənmə Netflix pleyerinin rəsmi olmayan daxili API-sindən istifadə edir. Netflix onu dəyişsə, `extension/netflix-main.js` faylını yeniləmək lazım ola bilər. Reklamlı Netflix paketində reklam fasilələri sinxronu bir anlıq poza bilər.
 
 ## Klaviatura qısayolları
 
@@ -124,13 +141,22 @@ backend/            Express 5, Socket.IO, Zod
   src/sockets.ts    otaq hadisələri: sinxron, söhbət, növbə, sorğular, WebRTC siqnalı
   src/logic.ts      otaq qaydaları
   src/media.ts      linkdən mənbəni tanımaq
+  src/extension.ts  genişlənməni ZIP kimi vermək (yüklənən ünvan üçün)
   src/store.ts      otaqların yaddaşda və faylda saxlanması
 frontend/           React 19, Vite, Tailwind CSS v4, React Router 7, zustand
-  src/pages/        ana səhifə və otaq
+  src/pages/        ana səhifə, otaq və genişlənmə səhifəsi
   src/stage/        ekran: pleyer, zaman xətti, idarə paneli, üst qatlar
   src/players/      hər mənbə üçün pleyer və sinxron mühərriki (sync.ts)
   src/rtc/          səsli və görüntülü söhbət
   src/components/   zal, söhbət, növbə, sorğular, insanlar
   src/dialogs/      dəvət, profil, ayarlar, otaq məlumatı, qısayollar
   src/i18n/         az, en, tr, ru
+  src/lib/extension.ts  səhifə ilə genişlənmə arasında əlaqə
+  src/stage/Remote.tsx  Netflix və başqa saytlar üçün ekran
+extension/          Chrome genişlənməsi (Manifest V3)
+  bridge.js         WatchParty səhifəsi ilə genişlənmə arasında körpü
+  background.js     otaq tabını film tabı ilə cütləşdirir, mesajları daşıyır
+  player.js         film tabında videonu tapır və idarə edir, vəziyyəti bildirir, üstdəki HUD
+  netflix-main.js   Netflix pleyerinin öz API-si (irəli çəkmə üçün)
+  popup.*           ikona klikləyəndə açılan pəncərə
 ```

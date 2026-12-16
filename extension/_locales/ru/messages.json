@@ -1,0 +1,67 @@
+{
+  "extName": {
+    "message": "WatchParty"
+  },
+  "extDesc": {
+    "message": "Смотри Netflix и видео на других сайтах синхронно со своей комнатой WatchParty."
+  },
+  "popupVersion": {
+    "message": "Версия $VER$",
+    "placeholders": {
+      "ver": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupRoom": {
+    "message": "Эта вкладка — комната WatchParty. Когда в комнате фильм с Netflix или другой сайт, нажми «Открыть» на её экране."
+  },
+  "popupRoomLinked": {
+    "message": "Вкладка с фильмом подключена"
+  },
+  "popupRoomNotLinked": {
+    "message": "Вкладка с фильмом ещё не подключена"
+  },
+  "popupPlayer": {
+    "message": "Синхронно с комнатой"
+  },
+  "popupWaitingVideo": {
+    "message": "Подключено, ждём видео на этой странице"
+  },
+  "popupShowRoom": {
+    "message": "Показать комнату"
+  },
+  "popupDisconnect": {
+    "message": "Отключить"
+  },
+  "popupNoVideo": {
+    "message": "Видео пока не найдено. Запусти видео. Если оно играет во фрейме другого сайта, разреши доступ ко всем сайтам."
+  },
+  "popupAllowAll": {
+    "message": "Разрешить на всех сайтах"
+  },
+  "popupNoRooms": {
+    "message": "Сначала открой комнату WatchParty, потом вернись на вкладку с видео."
+  },
+  "popupConnectTitle": {
+    "message": "Синхронизировать видео в этой вкладке с комнатой:"
+  },
+  "popupRoomLabel": {
+    "message": "Комната"
+  },
+  "popupConnect": {
+    "message": "Подключить вкладку"
+  },
+  "popupConnectHint": {
+    "message": "Каждый открывает ту же страницу в своём браузере. Пуск, пауза и перемотка происходят у всех одновременно."
+  },
+  "popupFailed": {
+    "message": "Эту страницу нельзя подключить (например, страницы браузера или магазин расширений)."
+  },
+  "hudLinked": {
+    "message": "Подключено к комнате"
+  },
+  "hudLost": {
+    "message": "Нет связи с комнатой"
+  }
+}

@@ -1,8 +1,10 @@
-import { LoaderCircle, Lock, Mic, MicOff, Video, VideoOff } from "lucide-react";
+import { ArrowUpRight, LoaderCircle, Lock, Mic, MicOff, MonitorPlay, Video, VideoOff } from "lucide-react";
 import { useState } from "react";
+import { Link } from "react-router";
 import { useT } from "../i18n";
 import { HuePicker } from "../dialogs/ProfileDialog";
-import type { RoomPreview } from "../lib/types";
+import { useExt } from "../lib/extension";
+import type { MediaKind, RoomPreview } from "../lib/types";
 import { useProfile } from "../store/profile";
 import Seat from "./Seat";
 
@@ -66,6 +68,7 @@ export default function Foyer({ preview, busy, error, needPassword, onEnter }: P
         <p className="text-sm text-fg-3">{t.appName}</p>
         <h1 className="display mt-1 text-3xl leading-tight">{preview.name || t.untitledRoom}</h1>
         {preview.description && <p className="mt-2 text-fg-2">{preview.description}</p>}
+        {p && (p.kind === "netflix" || p.kind === "web") && <AwayNotice kind={p.kind} site={p.site ?? null} />}
 
         <form
           className="mt-6 flex flex-col gap-5"
@@ -128,6 +131,36 @@ export default function Foyer({ preview, busy, error, needPassword, onEnter }: P
           {mic && <p className="hint -mt-2 text-center">{t.headphonesTip}</p>}
         </form>
       </section>
+    </div>
+  );
+}
+
+/** The room's film plays on Netflix or another site: say what it takes before people walk in. */
+function AwayNotice({ kind, site }: { kind: MediaKind; site: string | null }) {
+  const t = useT();
+  const installed = useExt((s) => s.installed);
+  const version = useExt((s) => s.version);
+  return (
+    <div className="notice mt-5">
+      <MonitorPlay size={18} strokeWidth={1.5} />
+      <div className="min-w-0">
+        <p>{kind === "netflix" ? t.foyerNetflix : t.foyerSite(site ?? t.anySite)}</p>
+        {installed ? (
+          <p className="mt-2 flex items-center gap-2 text-sm text-fg-2">
+            <span className="status-dot status-dot-ok" aria-hidden="true" />
+            {t.extInstalled(version ?? "")}
+          </p>
+        ) : (
+          <Link
+            to="/extension"
+            target="_blank"
+            className="mt-2 inline-flex items-center gap-1 text-sm font-medium text-accent underline-offset-4 hover:underline"
+          >
+            {t.extInstall}
+            <ArrowUpRight size={14} strokeWidth={1.75} />
+          </Link>
+        )}
+      </div>
     </div>
   );
 }

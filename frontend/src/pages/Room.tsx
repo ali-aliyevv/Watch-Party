@@ -23,7 +23,8 @@ import { act } from "../lib/actions";
 import { syncClock } from "../lib/clock";
 import { fmtTime } from "../lib/format";
 import { deviceSecret, recentRooms, rememberRoom } from "../lib/identity";
-import { thumbOf } from "../lib/media";
+import { ext, extLeave, extRoom, useExt } from "../lib/extension";
+import { isRemote, thumbOf } from "../lib/media";
 import { notify } from "../lib/notify";
 import { api, request, RequestError, socket } from "../lib/socket";
 import type { RoomPreview, RoomSnapshot } from "../lib/types";
@@ -87,11 +88,21 @@ export default function Room() {
       onChat: (m) => {
         const room = useRoom.getState();
         if (m.userId === room.me || m.type === "system") return;
+        // a film on Netflix or another site: messages show over it, in its own tab
+        const pm = room.playback?.media;
+        if (pm && isRemote(pm.kind) && useExt.getState().linked) ext.chat(m.name ?? "", m.hue ?? 30, m.text);
         const ui = useUi.getState();
         if (ui.tab !== "chat" || document.hidden) ui.setUnread((n) => n + 1);
         const prefs = useProfile.getState().prefs;
         const myName = room.members[room.me]?.name;
         if (prefs.notify && myName && (mentionsName(m.text, myName) || m.replyTo?.name === myName)) notify(m.name ?? "WatchParty", m.text);
+      },
+      onReaction: (r) => {
+        const room = useRoom.getState();
+        const pm = room.playback?.media;
+        if (r.by === room.me || !pm || !isRemote(pm.kind) || !useExt.getState().linked) return;
+        const who = room.members[r.by];
+        ext.react(who?.name ?? "", who?.hue ?? 30, r.r);
       },
       onKicked: () => {
         void stopScreen(false);
@@ -278,6 +289,12 @@ function RoomView({ onLeave }: { onLeave: () => void }) {
     return () => document.removeEventListener("visibilitychange", onVis);
   }, []);
 
+  /* the extension learns the room's name and film, for its popup and the film's tab */
+  useEffect(() => {
+    extRoom(name, media);
+  }, [name, media]);
+  useEffect(() => extLeave, []);
+
   /* the recent list on the home page shows what was on screen */
   useEffect(() => {
     rememberRoom({ id, name: useRoom.getState().settings?.name ?? "", at: Date.now(), title: media?.title ?? null, thumb: media ? thumbOf(media) : null });
@@ -359,7 +376,12 @@ function RoomView({ onLeave }: { onLeave: () => void }) {
         </section>
 
         <aside className="room-side" aria-label={t.tabChat}>
-          <div role="tablist" aria-label={name} className="room-tabs">
+          <div
+            role="tablist"
+            aria-label={name}
+            className="room-tabs"
+            style={{ "--i": Math.max(0, tabs.findIndex((x) => x.id === tab)), "--n": tabs.length } as React.CSSProperties}
+          >
             {tabs.map((x) => (
               <button
                 key={x.id}
@@ -376,6 +398,7 @@ function RoomView({ onLeave }: { onLeave: () => void }) {
                 {x.count !== undefined && <span className={`count ${x.fresh && tab !== x.id ? "count-new" : ""}`}>{x.count}</span>}
               </button>
             ))}
+            <span className="tab-ink" aria-hidden="true" />
           </div>
           <div className="room-panel">
             <div role="tabpanel" id="panel-chat" aria-labelledby="tab-chat" hidden={tab !== "chat"} className="h-full">

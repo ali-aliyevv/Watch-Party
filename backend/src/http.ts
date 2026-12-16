@@ -4,6 +4,7 @@ import express, { type Express } from "express";
 import { nanoid } from "nanoid";
 import { z } from "zod";
 import { config } from "./config.js";
+import { registerExtension } from "./extension.js";
 import { hashPassword, memberIdFromSecret, now, preview, setMedia } from "./logic.js";
 import { MediaError, parseInput, resolveMedia, searchYouTube } from "./media.js";
 import * as store from "./store.js";
@@ -140,6 +141,9 @@ export function registerHttp(app: Express) {
   app.use("/api", (_req, res) => {
     res.status(404).json({ error: "not-found" });
   });
+
+  // the companion extension for Netflix and other sites, made for the address it is downloaded from
+  registerExtension(app);
 
   // One port for everything: serve the built frontend when STATIC_DIR points at it.
   if (config.staticDir) {

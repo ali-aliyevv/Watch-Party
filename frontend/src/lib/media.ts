@@ -21,7 +21,26 @@ export function resolveLink(url: string): Promise<Resolved | null> {
 
 /** A cheap first look before asking the server, so not every link in chat costs a request. */
 export function looksPlayable(url: string) {
-  return /(youtube\.com|youtu\.be|vimeo\.com|twitch\.tv|soundcloud\.com)\//i.test(url) || /\.(mp4|m4v|webm|ogv|mov|mkv|mp3|m4a|wav|flac|m3u8)(\?|#|$)/i.test(url);
+  return (
+    /(youtube\.com|youtu\.be|vimeo\.com|twitch\.tv|soundcloud\.com)\//i.test(url) ||
+    /netflix\.com\/(?:[a-z-]+\/)?(?:watch|title)\/\d/i.test(url) ||
+    /\.(mp4|m4v|webm|ogv|mov|mkv|mp3|m4a|wav|flac|m3u8)(\?|#|$)/i.test(url)
+  );
+}
+
+/** Films that play on their own site in each person's browser, kept in step by the extension. */
+export const isRemote = (kind: MediaKind) => kind === "netflix" || kind === "web";
+
+/** Where a remote film opens. */
+export const remoteUrl = (m: { kind: MediaKind; src: string }) => (m.kind === "netflix" ? `https://www.netflix.com/watch/${m.src}` : m.src);
+
+/** "https://www.disneyplus.com/..." → "disneyplus.com". */
+export function siteOf(url: string) {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return url;
+  }
 }
 
 export const isAudioUrl = (src: string) => /\.(mp3|m4a|aac|wav|flac|opus|ogg)(\?|#|$)/i.test(src);

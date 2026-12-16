@@ -2,7 +2,7 @@ import { randomInt } from "node:crypto";
 import { nanoid } from "nanoid";
 import type { Server, Socket } from "socket.io";
 import { z } from "zod";
-import { MediaError, parseInput, resolveMedia } from "./media.js";
+import { MediaError, parseInput, resolveMedia, siteName } from "./media.js";
 import {
   allowed, hashPassword, isMod, memberIdFromSecret, message, now, onlineMembers, position, publicSettings,
   pushMessage, rank, setHost, setMedia, snapshot, sortQueue, systemMessage, takeNext, verifyPassword,
@@ -34,6 +34,7 @@ const LIMITS: Record<string, [number, number]> = {
   "poll:create": [3, 0.05],
   "moment:add": [6, 0.3],
   "subtitles:set": [3, 0.05],
+  "media:follow": [6, 0.5],
 };
 class Bucket {
   private tokens: number;
@@ -462,7 +463,7 @@ export function registerSockets(io: Server) {
     });
 
     inRoom("member:status", z.object({
-      state: z.enum(["ok", "buffering", "stalled", "idle", "nofile", "error"]),
+      state: z.enum(["ok", "buffering", "stalled", "idle", "nofile", "error", "noext", "notab"]),
       drift: z.number().min(-1e5).max(1e5),
       /** The updatedAt of the room state this report answers. */
       pb: z.number().optional(),
@@ -471,6 +472,59 @@ export function registerSockets(io: Server) {
       socket.to(c.room.id).volatile.emit("member:sync", { id: c.member.id, sync: c.member.sync });
       onSyncReport(c.room, c.member, d.pb === undefined || d.pb === c.room.playback.updatedAt);
       ack(OK);
+    });
+
+    /**
+     * Netflix and other sites move on by themselves (the next episode, a link clicked on the page).
+     * Someone who may steer the room tells it where their tab went, and everyone else follows.
+     */
+    inRoom("media:follow", z.object({
+      mediaId: idZ,
+      src: z.string().trim().min(1).max(2000),
+      title: z.string().trim().max(200).optional(),
+      position: posZ.optional(),
+      duration: z.number().positive().max(864_000).optional(),
+    }), (d, c, ack) => {
+      const pb = c.room.playback;
+      const cur = pb.media;
+      if (!cur || cur.id !== d.mediaId || (cur.kind !== "netflix" && cur.kind !== "web")) return ack(fail("no-media"));
+      if (!can(c, "playback")) return ack(fail("forbidden"));
+      let src = d.src;
+      if (cur.kind === "netflix") {
+        if (!/^\d{5,10}$/.test(src)) return ack(fail("invalid"));
+      } else {
+        const parsed = parseInput(src);
+        if (!parsed || parsed.type !== "media" || parsed.kind !== "web") return ack(fail("invalid"));
+        src = parsed.src;
+      }
+      const title = d.title?.slice(0, 200);
+      if (src === cur.src) {
+        // the same film, now with its real name
+        if (title && title !== cur.title) {
+          cur.title = title;
+          emitPlayback(c.room);
+          store.touch(c.room);
+        }
+        return ack(OK);
+      }
+      const media: Media = {
+        ...cur,
+        id: nanoid(10),
+        src,
+        title: title || (cur.kind === "netflix" ? "Netflix" : siteName(src)),
+        // the next episode of a show keeps the show's poster
+        thumb: cur.kind === "netflix" ? cur.thumb : null,
+        duration: d.duration ?? null,
+        addedBy: c.member.id,
+        addedByName: c.member.name,
+        addedAt: now(),
+      };
+      clearWait(c.room);
+      setMedia(c.room, media, { play: pb.playing || pb.systemPaused, position: d.position ?? 0 });
+      sys(c.room, "now", { title: media.title, name: c.member.name });
+      emitMediaChange(c.room);
+      store.touch(c.room);
+      ack({ ok: true, media });
     });
 
     // ── queue ────────────────────────────────────────────────────────────

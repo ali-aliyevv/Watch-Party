@@ -1,12 +1,14 @@
 export type Role = "host" | "cohost" | "member";
 export type Level = "everyone" | "cohosts" | "host";
-export type MediaKind = "youtube" | "vimeo" | "twitch" | "soundcloud" | "file" | "local" | "screen";
+/** netflix and web play on their own site in each person's browser; the WatchParty extension keeps them in step. */
+export type MediaKind = "youtube" | "vimeo" | "twitch" | "soundcloud" | "file" | "local" | "screen" | "netflix" | "web";
 
 export const REACTIONS = ["heart", "laugh", "wow", "sad", "fire", "clap", "popcorn", "scared"] as const;
 export type ReactionId = (typeof REACTIONS)[number];
 
 /** What a member's player reports about itself. */
-export type SyncState = "ok" | "buffering" | "stalled" | "idle" | "nofile" | "error";
+/** noext: the film needs the browser extension, which is missing · notab: the extension has no tab with the film yet. */
+export type SyncState = "ok" | "buffering" | "stalled" | "idle" | "nofile" | "error" | "noext" | "notab";
 
 export interface RtcState {
   mic: boolean;
@@ -32,7 +34,7 @@ export interface Member {
 
 export interface MediaRef {
   kind: MediaKind;
-  /** youtube: video id · vimeo: id or id:hash · twitch: v<id> or c<channel> · soundcloud/file: url · local: name|size · screen: member id */
+  /** youtube: video id · vimeo: id or id:hash · twitch: v<id> or c<channel> · soundcloud/file/web: url · local: name|size · screen: member id · netflix: video id */
   src: string;
   title: string;
   thumb: string | null;

@@ -1,3 +1,4 @@
+import { domAnimation, LazyMotion, MotionConfig } from "motion/react";
 import { lazy, StrictMode, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Route, Routes } from "react-router";
@@ -7,11 +8,12 @@ import Home from "./pages/Home";
 import "./styles.css";
 
 const Room = lazy(() => import("./pages/Room"));
+const Extension = lazy(() => import("./pages/Extension"));
 
 function App() {
   useDocumentLang();
   return (
-    <>
+    <MotionConfig reducedMotion="user" transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}>
       <Routes>
         <Route
           path="/room/:id"
@@ -21,17 +23,27 @@ function App() {
             </Suspense>
           }
         />
+        <Route
+          path="/extension"
+          element={
+            <Suspense fallback={<div className="min-h-dvh" />}>
+              <Extension />
+            </Suspense>
+          }
+        />
         <Route path="*" element={<Home />} />
       </Routes>
       <Toasts />
-    </>
+    </MotionConfig>
   );
 }
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <BrowserRouter>
-      <App />
+      <LazyMotion features={domAnimation}>
+        <App />
+      </LazyMotion>
     </BrowserRouter>
   </StrictMode>,
 );

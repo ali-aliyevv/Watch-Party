@@ -9,6 +9,8 @@ const backend = process.env.BACKEND_URL ?? "http://localhost:4000";
 const proxy = {
   "/api": { target: backend, changeOrigin: true },
   "/socket.io": { target: backend, changeOrigin: true, ws: true },
+  // the extension is packed by the backend, for the address it is downloaded from
+  "/watchparty-extension": { target: backend, changeOrigin: true },
 };
 
 export default defineConfig({

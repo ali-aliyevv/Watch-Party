@@ -1,9 +1,10 @@
 /* Mirrors backend/src/types.ts: what travels over the wire. */
 export type Role = "host" | "cohost" | "member";
 export type Level = "everyone" | "cohosts" | "host";
-export type MediaKind = "youtube" | "vimeo" | "twitch" | "soundcloud" | "file" | "local" | "screen";
+/** netflix and web play on their own site in each person's browser; the WatchParty extension keeps them in step. */
+export type MediaKind = "youtube" | "vimeo" | "twitch" | "soundcloud" | "file" | "local" | "screen" | "netflix" | "web";
 export type ReactionId = "heart" | "laugh" | "wow" | "sad" | "fire" | "clap" | "popcorn" | "scared";
-export type SyncState = "ok" | "buffering" | "stalled" | "idle" | "nofile" | "error";
+export type SyncState = "ok" | "buffering" | "stalled" | "idle" | "nofile" | "error" | "noext" | "notab";
 
 export interface RtcState { mic: boolean; cam: boolean; screen: boolean; userStream: string | null; screenStream: string | null }
 export interface SyncReport { state: SyncState; drift: number; at: number }
@@ -130,7 +131,7 @@ export interface RoomPreview {
   locked: boolean;
   hasPassword: boolean;
   visibility: "public" | "unlisted";
-  playing: { title: string; thumb: string | null; kind: MediaKind; live: boolean; playing: boolean } | null;
+  playing: { title: string; thumb: string | null; kind: MediaKind; site?: string | null; live: boolean; playing: boolean } | null;
   people: { name: string; hue: number }[];
   full?: boolean;
 }
