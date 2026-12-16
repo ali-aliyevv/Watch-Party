@@ -338,7 +338,7 @@
   .room-stage:fullscreen .stage-wrap { max-width: calc(100dvh * 16 / 9); }
   .room-stage:fullscreen .screen { border-radius: 0; box-shadow: none; }
   .room-stage:fullscreen > .row {
-    position: absolute; inset: auto 0 0 0; z-index: 9; padding: 32px 16px 12px;
+    position: absolute !important; inset: auto 0 0 0; z-index: 9; padding: 32px 16px 12px;
     background: linear-gradient(to top, rgb(0 0 0 / 0.75), transparent);
     transition: opacity 250ms var(--ease-out), transform 250ms var(--ease-out);
   }
