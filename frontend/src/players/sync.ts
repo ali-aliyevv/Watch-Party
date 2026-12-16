@@ -3,6 +3,9 @@ import { clamp } from "../lib/format";
 import type { Playback, SyncState } from "../lib/types";
 import type { Adapter } from "./types";
 
+/** Off by more than this, a player that only plays at set speeds gets one more jump. Kept under the 0.6 s that People shows as behind. */
+const SOFT = 0.5;
+
 export interface EngineStatus {
   state: SyncState;
   drift: number;
@@ -34,9 +37,17 @@ export class SyncEngine {
   private progressAt = 0;
   private shouldPlaySince = 0;
   private forceSeek = false;
-  /** How long this player took to play again after its last jump: aimed ahead next time. */
+  /** How far ahead a jump must aim on this connection, learned from where the last jumps landed. */
   private learnedLead = 0;
+  private leadLearned = false;
+  /** A jump made during playback, until we see where it landed: the lead it aimed with and the room state it answered. */
   private seekPending = false;
+  private jumpLead = 0;
+  private jumpPb = 0;
+  private playingSince = 0;
+  /** A player that only plays at set speeds: since when it has stayed off the room's time, and its small jumps in a row. */
+  private offSince = 0;
+  private softTries = 0;
 
   attach(adapter: Adapter, mediaId: string) {
     this.adapter = adapter;
@@ -48,7 +59,11 @@ export class SyncEngine {
     this.progressAt = performance.now();
     this.shouldPlaySince = 0;
     this.learnedLead = 0;
+    this.leadLearned = false;
     this.seekPending = false;
+    this.playingSince = 0;
+    this.offSince = 0;
+    this.softTries = 0;
   }
 
   detach() {
@@ -118,20 +133,36 @@ export class SyncEngine {
     const sinceSeek = wall - this.lastSeek;
 
     const lead = Math.max(a.seekLead, this.learnedLead);
-    const jump = (to: number) => {
-      a.seek(to);
+    const jump = (to: number, aim = 0) => {
+      a.seek(to + aim);
       this.lastSeek = wall;
       this.seekPending = shouldPlay;
+      this.jumpLead = aim;
+      this.jumpPb = p.updatedAt;
+      this.playingSince = 0;
     };
-    // learn how long a jump takes to play again on this connection
-    if (this.seekPending && st === "playing" && sinceSeek > 50) {
-      this.learnedLead = clamp(this.learnedLead * 0.5 + (sinceSeek / 1000) * 0.5, 0, 2.5);
-      this.seekPending = false;
+    // learn where a jump lands on this connection: once the player has played on for a moment, the gap left is the aim's error
+    if (this.seekPending) {
+      if (!shouldPlay || p.updatedAt !== this.jumpPb) this.seekPending = false;
+      else if (st !== "playing") this.playingSince = 0;
+      else if (!this.playingSince) this.playingSince = wall;
+      else if (wall - this.playingSince >= 500) {
+        const exact = clamp(this.jumpLead - drift, 0, 2.5);
+        this.learnedLead = this.leadLearned ? this.learnedLead * 0.5 + exact * 0.5 : exact;
+        this.leadLearned = true;
+        this.seekPending = false;
+        // it landed close: the next small gap may be closed quickly again
+        if (Math.abs(drift) <= SOFT) this.softTries = 0;
+      }
     }
+    // a player that only plays at set speeds (YouTube) cannot creep back to the room's time: note how long it stays off
+    const settled = shouldPlay && st === "playing" && !this.seekPending;
+    if (!settled || Math.abs(drift) <= SOFT) this.offSince = 0;
+    else if (!this.offSince) this.offSince = wall;
 
     if (a.caps.seek) {
       if (this.forceSeek) {
-        if (Math.abs(drift) > 0.25) jump(target + (shouldPlay ? lead : 0));
+        if (Math.abs(drift) > 0.25) jump(target, shouldPlay ? lead : 0);
         this.forceSeek = false;
       } else if (!shouldPlay) {
         // seeking an unstarted YouTube player starts it, so a paused room only corrects a paused player
@@ -139,15 +170,21 @@ export class SyncEngine {
       } else if (st !== "buffering") {
         const hard = a.caps.fineRate ? 1.0 : 1.3;
         if (Math.abs(drift) > hard && sinceSeek > 3000) {
-          jump(target + lead);
-        } else if (a.caps.fineRate && st === "playing" && sinceSeek > 1000) {
-          if (Math.abs(drift) > 0.06) {
-            this.applyRate(p.rate * (1 + clamp(-drift * 0.35, -0.12, 0.12)));
-            this.nudging = true;
-          } else if (this.nudging) {
-            this.applyRate(p.rate);
-            this.nudging = false;
+          jump(target, lead);
+        } else if (a.caps.fineRate) {
+          if (st === "playing" && sinceSeek > 1000) {
+            if (Math.abs(drift) > 0.06) {
+              this.applyRate(p.rate * (1 + clamp(-drift * 0.35, -0.12, 0.12)));
+              this.nudging = true;
+            } else if (this.nudging) {
+              this.applyRate(p.rate);
+              this.nudging = false;
+            }
           }
+        } else if (this.offSince && wall - this.offSince > 2000 && sinceSeek > 4000 * 2 ** this.softTries) {
+          // so a small gap that stays gets one more jump, aimed with what the last one taught; each one in a row waits twice as long (4 s to 4 min)
+          this.softTries = Math.min(this.softTries + 1, 6);
+          jump(target, lead);
         }
       }
     }
